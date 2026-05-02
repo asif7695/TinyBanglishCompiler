@@ -1,0 +1,8 @@
+dhoro x = 15;
+dhoro y = 10;
+
+dekhao x boro y;
+dekhao x choto y;
+dekhao x shoman y;
+dekhao x shomana y;
+dekhao y boro x;

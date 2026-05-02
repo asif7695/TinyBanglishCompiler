@@ -1,0 +1,30 @@
+dhoro title = "tiny language all features demo";
+dekhao title;
+
+dhoro a = 10;
+dhoro b = 5;
+a = a + 2;
+dekhao a;
+dekhao -b;
+
+dekhao a + b;
+dekhao a - b;
+dekhao a * b;
+dekhao a / b;
+dekhao (a + b) * 2;
+
+dekhao a boro b;
+dekhao a choto b;
+dekhao a shoman b;
+dekhao a shomana b;
+
+dekhao (a boro b) ebong (b choto a);
+dekhao (a choto b) othoba (a shoman 12);
+
+dekhao "line one\nline two";
+
+jodi (a choto b) dekhao "jodi branch";
+jodinahoy (a shoman b) dekhao "jodinahoy branch";
+nahoy dekhao "nahoy branch";
+
+ghuro (dhoro i = 3; i choto 5; i = i + 1) dekhao i;

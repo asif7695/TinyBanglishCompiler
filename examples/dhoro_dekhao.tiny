@@ -1,0 +1,7 @@
+dhoro title = "Variable Declaration and Output";
+dekhao title;
+
+dhoro name = "tiny";
+dhoro age = 25;
+dekhao name;
+dekhao age;

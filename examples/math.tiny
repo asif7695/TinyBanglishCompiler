@@ -1,0 +1,7 @@
+dhoro a = 20;
+dhoro b = 8;
+
+dekhao a + b;
+dekhao a - b;
+dekhao a * b;
+dekhao a / b;

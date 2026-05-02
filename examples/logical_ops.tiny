@@ -1,0 +1,6 @@
+dhoro a = 10;
+dhoro b = 5;
+
+dekhao (a boro b) ebong (b choto a);
+dekhao (a boro b) othoba (b boro a);
+dekhao (a shoman 10) ebong (b shoman 5);

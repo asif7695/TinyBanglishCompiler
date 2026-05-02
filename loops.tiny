@@ -1,0 +1,5 @@
+dekhao "Counting from 1 to 5:";
+ghuro (dhoro i = 1; i choto 6; i = i + 1) dekhao i;
+
+dekhao "Counting from 10 down to 1:";
+ghuro (dhoro j = 10; j boro 0; j = j - 1) dekhao j;
