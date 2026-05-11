@@ -41,8 +41,7 @@ function sanitizeRuntimeOutput(text: string | undefined) {
   return text
     .split('\n')
     .filter((line) => !line.startsWith('Wrote C output to '))
-    .join('\n')
-    .trim();
+    .join('\n');
 }
 
 const starterSource = [
@@ -69,6 +68,7 @@ export default function Page() {
   const [examples, setExamples] = useState<Example[]>(starterExamples);
   const [loading, setLoading] = useState(false);
   const [shareLink, setShareLink] = useState('');
+  const [outputStatus, setOutputStatus] = useState<'idle' | 'running' | 'success' | 'error'>('idle');
 
   useEffect(() => {
     const saved = window.localStorage.getItem('tinybanglish-source');
@@ -83,6 +83,7 @@ export default function Page() {
         setSource(decodeSource(encoded));
       } catch {
         setOutput('Unable to load shared source from the URL.');
+        setOutputStatus('error');
       }
     }
 
@@ -110,6 +111,7 @@ export default function Page() {
 
   async function runSource() {
     setLoading(true);
+    setOutputStatus('running');
     setOutput('Running TinyBanglish...');
 
     try {
@@ -123,12 +125,16 @@ export default function Page() {
       if (result.ok) {
         const cleanedStdout = sanitizeRuntimeOutput(result.stdout);
         const cleanedStderr = sanitizeRuntimeOutput(result.stderr);
-        setOutput([cleanedStdout, cleanedStderr].filter(Boolean).join('\n\n') || 'Program finished.');
+        const output = [cleanedStdout, cleanedStderr].filter((s) => s.length > 0).join('\n\n');
+        setOutput(output || 'Program finished.');
+        setOutputStatus('success');
       } else {
         setOutput(`${result.errorType ?? 'error'}: ${result.message ?? 'Unknown failure.'}`);
+        setOutputStatus('error');
       }
     } catch (error) {
       setOutput(`network error: ${error instanceof Error ? error.message : 'Unable to reach backend.'}`);
+      setOutputStatus('error');
     } finally {
       setLoading(false);
     }
@@ -149,9 +155,8 @@ export default function Page() {
       <section className="hero">
         <div>
           <p className="eyebrow">TinyBanglish Playground</p>
-          <h1>
-            Playful compiler UI for the <span className="tinybanglishWord">TinyBanglish</span> language.
-          </h1>
+          <h1>TinyBanglish</h1>
+          <p className="subtitle">Playful compiler UI for the language.</p>
           <p className="lede">
             Edit Banglish code, run it through the Python backend, inspect output, and share examples with a single link.
           </p>
@@ -159,22 +164,7 @@ export default function Page() {
       </section>
 
       <section className="workspace">
-        <div className="editorPane">
-          <div className="toolbar">
-            <button onClick={runSource} disabled={loading}>{loading ? 'Running…' : 'Run'}</button>
-            <button onClick={() => setOutput('')}>Clear</button>
-            <button onClick={copyShareLink}>Copy Share Link</button>
-          </div>
-
-          <textarea
-            value={source}
-            onChange={(event) => setSource(event.target.value)}
-            spellCheck={false}
-            aria-label="TinyBanglish source editor"
-          />
-        </div>
-
-        <aside className="sideRail">
+        <aside className="examplesPanel">
           <section className="panel">
             <h2>Examples</h2>
             <div className="exampleList">
@@ -185,8 +175,30 @@ export default function Page() {
               ))}
             </div>
           </section>
+        </aside>
 
+        <div className="editorPane">
+          <div className="toolbar">
+            <button onClick={runSource} disabled={loading}>{loading ? 'Running…' : 'Run'}</button>
+            <button onClick={() => { setSource(''); setOutput('Press Run to compile and execute your program.'); setOutputStatus('idle'); }}>Clear</button>
+          </div>
+
+          <textarea
+            value={source}
+            onChange={(event) => setSource(event.target.value)}
+            spellCheck={false}
+            aria-label="TinyBanglish source editor"
+          />
+        </div>
+
+        <aside className={`outputPanel ${outputStatus}`}>
           <section className="panel">
+            <div className={`output-status ${outputStatus}`}>
+              {outputStatus === 'running' && 'Running...'}
+              {outputStatus === 'success' && '✓ Success'}
+              {outputStatus === 'error' && '✗ Error'}
+              {outputStatus === 'idle' && 'Ready'}
+            </div>
             <h2>Output</h2>
             <pre>{output}</pre>
           </section>

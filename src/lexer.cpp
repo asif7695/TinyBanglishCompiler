@@ -71,6 +71,8 @@ Token Lexer::nextToken() {
     case ';': return makeToken(TokenType::Semicolon, startLine, startColumn, ";");
     case '(': return makeToken(TokenType::LParen, startLine, startColumn, "(");
     case ')': return makeToken(TokenType::RParen, startLine, startColumn, ")");
+    case '{': return makeToken(TokenType::LBrace, startLine, startColumn, "{");
+    case '}': return makeToken(TokenType::RBrace, startLine, startColumn, "}");
     case '+': return makeToken(TokenType::Plus, startLine, startColumn, "+");
     case '-': return makeToken(TokenType::Minus, startLine, startColumn, "-");
     case '*': return makeToken(TokenType::Star, startLine, startColumn, "*");
@@ -148,6 +150,9 @@ Token Lexer::identifierOrKeyword(int startLine, int startColumn) {
     if (text == "dekhao") {
         return makeToken(TokenType::Print, startLine, startColumn, text);
     }
+    if (text == "ghoshao") {
+        return makeToken(TokenType::PrintNoNewline, startLine, startColumn, text);
+    }
     if (text == "ghuro") {
         return makeToken(TokenType::For, startLine, startColumn, text);
     }
@@ -170,6 +175,9 @@ Token Lexer::identifierOrKeyword(int startLine, int startColumn) {
         return makeToken(TokenType::EqualEqual, startLine, startColumn, "==");
     }
     if (text == "shomana") {
+        return makeToken(TokenType::BangEqual, startLine, startColumn, "!=");
+    }
+    if (text == "boshmi") {
         return makeToken(TokenType::BangEqual, startLine, startColumn, "!=");
     }
     if (text == "ebong") {

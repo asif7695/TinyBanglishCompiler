@@ -21,11 +21,17 @@ std::unique_ptr<Stmt> Parser::parseStatement() {
     if (match(TokenType::Print)) {
         return parsePrintStatement();
     }
+    if (match(TokenType::PrintNoNewline)) {
+        return parsePrintNoNewlineStatement();
+    }
     if (match(TokenType::For)) {
         return parseForStatement();
     }
     if (match(TokenType::If)) {
         return parseIfStatement();
+    }
+    if (match(TokenType::LBrace)) {
+        return parseBlockStatement();
     }
     if (peek().type == TokenType::Identifier) {
         return parseAssignmentStatement();
@@ -34,6 +40,17 @@ std::unique_ptr<Stmt> Parser::parseStatement() {
     const Token& token = peek();
     throw ParseError("Unexpected token '" + token.lexeme + "' at " + std::to_string(token.line) +
                      ":" + std::to_string(token.column));
+}
+
+std::unique_ptr<Stmt> Parser::parseBlockStatement() {
+    auto block = std::make_unique<BlockStmt>();
+    
+    while (!isAtEnd() && peek().type != TokenType::RBrace) {
+        block->statements.push_back(parseStatement());
+    }
+    
+    consume(TokenType::RBrace, "Expected '}' to close block.");
+    return block;
 }
 
 std::unique_ptr<Stmt> Parser::parseLetStatement() {
@@ -53,6 +70,15 @@ std::unique_ptr<Stmt> Parser::parsePrintStatement() {
     consume(TokenType::Semicolon, "Expected ';' after dekhao statement.");
 
     auto stmt = std::make_unique<PrintStmt>();
+    stmt->value = std::move(value);
+    return stmt;
+}
+
+std::unique_ptr<Stmt> Parser::parsePrintNoNewlineStatement() {
+    std::unique_ptr<Expr> value = parseExpression();
+    consume(TokenType::Semicolon, "Expected ';' after ghoshao statement.");
+
+    auto stmt = std::make_unique<PrintNoNewlineStmt>();
     stmt->value = std::move(value);
     return stmt;
 }

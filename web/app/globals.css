@@ -30,6 +30,10 @@ body {
   padding: 24px;
 }
 
+nextjs-portal {
+  display: none !important;
+}
+
 .shell {
   max-width: 1400px;
   margin: 0 auto;
@@ -37,7 +41,7 @@ body {
 
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 360px);
+  grid-template-columns: 1fr;
   gap: 20px;
   align-items: stretch;
   margin-bottom: 20px;
@@ -52,10 +56,18 @@ body {
 }
 
 h1 {
-  margin: 0;
+  margin: 0 0 8px;
   font-size: clamp(2.5rem, 5vw, 5.2rem);
   line-height: 0.95;
   max-width: 10ch;
+  color: var(--accent);
+}
+
+.subtitle {
+  margin: 0 0 16px;
+  font-size: 1.1rem;
+  color: var(--text);
+  line-height: 1.4;
 }
 
 .tinybanglishWord {
@@ -93,13 +105,15 @@ h1 {
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(320px, 420px);
+  grid-template-columns: minmax(200px, 280px) minmax(0, 1fr) minmax(280px, 380px);
   gap: 20px;
 }
 
 .editorPane {
   padding: 16px;
   min-height: 680px;
+  display: flex;
+  flex-direction: column;
 }
 
 .toolbar {
@@ -107,6 +121,7 @@ h1 {
   gap: 12px;
   flex-wrap: wrap;
   margin-bottom: 16px;
+  justify-content: flex-end;
 }
 
 .toolbar button,
@@ -133,7 +148,7 @@ h1 {
 
 .editorPane textarea {
   width: 100%;
-  min-height: 600px;
+  flex: 1;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 20px;
   padding: 22px;
@@ -162,6 +177,100 @@ h1 {
   gap: 20px;
 }
 
+.examplesPanel {
+  background: var(--bg-elevated);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(20px);
+  border-radius: 24px;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.examplesPanel .panel {
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+
+.examplesPanel h2 {
+  margin: 0 0 14px;
+  font-size: 1.2rem;
+}
+
+@keyframes fadeInOutput {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes glowSuccess {
+  0%, 100% {
+    box-shadow: var(--shadow), 0 0 20px rgba(52, 211, 153, 0.3);
+  }
+  50% {
+    box-shadow: var(--shadow), 0 0 30px rgba(52, 211, 153, 0.5);
+  }
+}
+
+@keyframes glowError {
+  0%, 100% {
+    box-shadow: var(--shadow), 0 0 20px rgba(239, 68, 68, 0.3);
+  }
+  50% {
+    box-shadow: var(--shadow), 0 0 30px rgba(239, 68, 68, 0.5);
+  }
+}
+
+@keyframes glowRunning {
+  0%, 100% {
+    box-shadow: var(--shadow), 0 0 15px rgba(255, 204, 102, 0.2);
+  }
+  50% {
+    box-shadow: var(--shadow), 0 0 25px rgba(255, 204, 102, 0.4);
+  }
+}
+
+.outputPanel {
+  background: var(--bg-elevated);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(20px);
+  border-radius: 24px;
+  padding: 20px;
+  overflow-y: auto;
+  animation: fadeInOutput 0.3s ease-out;
+  transition: all 0.3s ease;
+}
+
+.outputPanel.success {
+  animation: glowSuccess 2s ease-in-out;
+  border-color: rgba(52, 211, 153, 0.5);
+}
+
+.outputPanel.error {
+  animation: glowError 2s ease-in-out;
+  border-color: rgba(239, 68, 68, 0.5);
+}
+
+.outputPanel.running {
+  animation: glowRunning 1.5s ease-in-out infinite;
+  border-color: rgba(255, 204, 102, 0.3);
+}
+
+.outputPanel .panel {
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+
 .panel {
   padding: 20px;
 }
@@ -182,10 +291,67 @@ h1 {
 
 pre {
   margin: 0;
-  white-space: pre-wrap;
-  word-break: break-word;
+  white-space: pre !important;
+  overflow-x: auto;
   color: var(--muted);
   font: 500 0.96rem/1.7 'SFMono-Regular', Consolas, monospace;
+  animation: fadeInOutput 0.4s ease-out;
+  text-rendering: optimizeLegibility;
+}
+
+.output-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.9rem;
+}
+
+.output-status::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.output-status.success::before {
+  background-color: #34d399;
+  animation: none;
+}
+
+.output-status.error::before {
+  background-color: #ef4444;
+  animation: none;
+}
+
+.output-status.running::before {
+  background-color: #ffcc66;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(255, 204, 102, 0.7);
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+.output-status.success {
+  color: #34d399;
+}
+
+.output-status.error {
+  color: #ef4444;
+}
+
+.output-status.running {
+  color: #ffcc66;
 }
 
 @media (max-width: 980px) {

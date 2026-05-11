@@ -10,7 +10,9 @@ std::string CCodeGenerator::generate(const Program& program) {
     std::ostringstream out;
     std::unordered_map<std::string, ExprType> symbols;
 
-    out << "#include <stdio.h>\n\n";
+    out << "#include <stdio.h>\n";
+    out << "#include <string.h>\n\n";
+    out << "static char tinyc_concat_buf[65536];\n\n";
     out << "static long tinyc_naw_input(void) {\n";
     out << "    long value = 0;\n";
     out << "    if (scanf(\"%ld\", &value) != 1) {\n";
@@ -39,24 +41,34 @@ void CCodeGenerator::emitStatement(std::ostringstream& out,
         const ExprType type = inferExprType(letStmt->initializer.get(), symbols);
         symbols[letStmt->name] = type;
         if (type == ExprType::String) {
-            out << indent << "const char* " << letStmt->name << " = " << emitExpr(letStmt->initializer.get()) << ";\n";
+            out << indent << "const char* " << letStmt->name << " = " << emitExpr(letStmt->initializer.get(), symbols) << ";\n";
         } else {
-            out << indent << "long " << letStmt->name << " = " << emitExpr(letStmt->initializer.get()) << ";\n";
+            out << indent << "long " << letStmt->name << " = " << emitExpr(letStmt->initializer.get(), symbols) << ";\n";
         }
         return;
     }
 
     if (const auto* assignStmt = dynamic_cast<const AssignStmt*>(stmt)) {
-        out << indent << assignStmt->name << " = " << emitExpr(assignStmt->value.get()) << ";\n";
+        out << indent << assignStmt->name << " = " << emitExpr(assignStmt->value.get(), symbols) << ";\n";
         return;
     }
 
     if (const auto* printStmt = dynamic_cast<const PrintStmt*>(stmt)) {
         const ExprType type = inferExprType(printStmt->value.get(), symbols);
         if (type == ExprType::String) {
-            out << indent << "printf(\"%s\\n\", " << emitExpr(printStmt->value.get()) << ");\n";
+            out << indent << "printf(\"%s\\n\", " << emitExpr(printStmt->value.get(), symbols) << ");\n";
         } else {
-            out << indent << "printf(\"%ld\\n\", (long)(" << emitExpr(printStmt->value.get()) << "));\n";
+            out << indent << "printf(\"%ld\\n\", (long)(" << emitExpr(printStmt->value.get(), symbols) << "));\n";
+        }
+        return;
+    }
+
+    if (const auto* printNoNewlineStmt = dynamic_cast<const PrintNoNewlineStmt*>(stmt)) {
+        const ExprType type = inferExprType(printNoNewlineStmt->value.get(), symbols);
+        if (type == ExprType::String) {
+            out << indent << "printf(\"%s\", " << emitExpr(printNoNewlineStmt->value.get(), symbols) << ");\n";
+        } else {
+            out << indent << "printf(\"%ld\", (long)(" << emitExpr(printNoNewlineStmt->value.get(), symbols) << "));\n";
         }
         return;
     }
@@ -69,7 +81,7 @@ void CCodeGenerator::emitStatement(std::ostringstream& out,
             if (type == ExprType::String) {
                 throw std::runtime_error("ghuro initializer variable must be numeric.");
             }
-            initCode = "long " + initLet->name + " = " + emitExpr(initLet->initializer.get());
+            initCode = "long " + initLet->name + " = " + emitExpr(initLet->initializer.get(), symbols);
         } else if (const auto* initAssign = dynamic_cast<const AssignStmt*>(forStmt->initializer.get())) {
             const auto it = symbols.find(initAssign->name);
             if (it == symbols.end()) {
@@ -78,7 +90,7 @@ void CCodeGenerator::emitStatement(std::ostringstream& out,
             if (it->second != ExprType::Number) {
                 throw std::runtime_error("ghuro initializer variable must be numeric.");
             }
-            initCode = initAssign->name + " = " + emitExpr(initAssign->value.get());
+            initCode = initAssign->name + " = " + emitExpr(initAssign->value.get(), symbols);
         } else {
             throw std::runtime_error("Unsupported ghuro initializer statement.");
         }
@@ -97,12 +109,12 @@ void CCodeGenerator::emitStatement(std::ostringstream& out,
             if (it->second != ExprType::Number) {
                 throw std::runtime_error("ghuro increment variable must be numeric.");
             }
-            incrementCode = incAssign->name + " = " + emitExpr(incAssign->value.get());
+            incrementCode = incAssign->name + " = " + emitExpr(incAssign->value.get(), symbols);
         } else {
             throw std::runtime_error("ghuro increment must be an assignment.");
         }
 
-        out << indent << "for (" << initCode << "; " << emitExpr(forStmt->condition.get()) << "; "
+        out << indent << "for (" << initCode << "; " << emitExpr(forStmt->condition.get(), symbols) << "; "
             << incrementCode << ") {\n";
         emitStatement(out, forStmt->body.get(), symbols, indentLevel + 1);
         out << indent << "}\n";
@@ -115,7 +127,7 @@ void CCodeGenerator::emitStatement(std::ostringstream& out,
             throw std::runtime_error("jodi condition must be numeric.");
         }
 
-        out << indent << "if (" << emitExpr(ifStmt->condition.get()) << ") {\n";
+        out << indent << "if (" << emitExpr(ifStmt->condition.get(), symbols) << ") {\n";
         emitStatement(out, ifStmt->body.get(), symbols, indentLevel + 1);
         out << indent << "}\n";
 
@@ -132,6 +144,13 @@ void CCodeGenerator::emitStatement(std::ostringstream& out,
         return;
     }
 
+    if (const auto* blockStmt = dynamic_cast<const BlockStmt*>(stmt)) {
+        for (const auto& s : blockStmt->statements) {
+            emitStatement(out, s.get(), symbols, indentLevel);
+        }
+        return;
+    }
+
     throw std::runtime_error("Unsupported statement in code generator.");
 }
 
@@ -139,7 +158,7 @@ std::string CCodeGenerator::makeIndent(int indentLevel) const {
     return std::string(static_cast<std::size_t>(indentLevel) * 4, ' ');
 }
 
-std::string CCodeGenerator::emitExpr(const Expr* expr) {
+std::string CCodeGenerator::emitExpr(const Expr* expr, const std::unordered_map<std::string, ExprType>& symbols) {
     if (const auto* number = dynamic_cast<const NumberExpr*>(expr)) {
         return std::to_string(number->value);
     }
@@ -153,12 +172,23 @@ std::string CCodeGenerator::emitExpr(const Expr* expr) {
     }
 
     if (const auto* unary = dynamic_cast<const UnaryExpr*>(expr)) {
-        return std::string("(") + unary->op + emitExpr(unary->operand.get()) + ")";
+        return std::string("(") + unary->op + emitExpr(unary->operand.get(), symbols) + ")";
     }
 
     if (const auto* binary = dynamic_cast<const BinaryExpr*>(expr)) {
-        return "(" + emitExpr(binary->left.get()) + " " + binary->op + " " +
-               emitExpr(binary->right.get()) + ")";
+        // Handle string concatenation with +
+        if (binary->op == "+") {
+            const ExprType leftType = inferExprType(binary->left.get(), symbols);
+            const ExprType rightType = inferExprType(binary->right.get(), symbols);
+            
+            if (leftType == ExprType::String || rightType == ExprType::String) {
+                // String concatenation - use sprintf
+                return "(sprintf(tinyc_concat_buf, \"%s%s\", " + emitExpr(binary->left.get(), symbols) + ", " +
+                       emitExpr(binary->right.get(), symbols) + "), tinyc_concat_buf)";
+            }
+        }
+        return "(" + emitExpr(binary->left.get(), symbols) + " " + binary->op + " " +
+               emitExpr(binary->right.get(), symbols) + ")";
     }
 
     if (const auto* call = dynamic_cast<const CallExpr*>(expr)) {

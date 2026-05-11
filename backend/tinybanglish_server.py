@@ -87,8 +87,8 @@ def _run_compiler(source: str, run_after_compile: bool, stdin_data: str = "") ->
                 "exitCode": None,
             }
 
-        stdout = completed.stdout.strip()
-        stderr = completed.stderr.strip()
+        stdout = completed.stdout
+        stderr = completed.stderr
 
         if completed.returncode != 0:
             error_type = "compiler"
@@ -102,7 +102,7 @@ def _run_compiler(source: str, run_after_compile: bool, stdin_data: str = "") ->
             return {
                 "ok": False,
                 "errorType": error_type,
-                "message": stderr.splitlines()[0] if stderr else "Compilation failed.",
+                "message": stderr.strip().splitlines()[0] if stderr.strip() else "Compilation failed.",
                 "stdout": stdout,
                 "stderr": stderr,
                 "exitCode": completed.returncode,
